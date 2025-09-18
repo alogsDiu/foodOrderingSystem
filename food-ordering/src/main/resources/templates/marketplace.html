@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>Available Foods</title>
+    <!-- Tailwind CSS CDN for styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Use Inter font family -->
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        /* Custom styles for the message box */
+        #message-box {
+            top: 5rem; /* Position below the header */
+            right: 1rem;
+        }
+        .loading-spinner {
+            border: 4px solid rgba(0, 0, 0, 0.1);
+            border-left-color: #3b82f6;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+<body class="bg-gray-100 text-gray-800 min-h-screen">
+
+    <!-- New Header/Navigation Bar -->
+    <header class="bg-white shadow-md p-4 flex justify-between items-center sticky top-0 z-50 rounded-b-2xl">
+        <h1 class="text-2xl font-bold text-gray-900">Food Marketplace</h1>
+        
+        <!-- Account and Cart section with navigation -->
+        <nav class="flex items-center space-x-4">
+            <!-- Dynamically display the user's name -->
+            <span class="font-medium text-gray-600 hidden sm:block">
+                Welcome, <span th:text="${username}">User</span>!
+            </span>
+            
+            <!-- A button-style link for the shopping cart -->
+            <button id="cart-button" class="bg-blue-600 text-white py-2 px-4 rounded-xl font-semibold shadow-md hover:bg-blue-700 transition duration-300">
+                Cart (<span id="cart-item-count" th:text="${numberOfItems}">0</span>)
+            </button>
+            
+            <!-- A button-style link for the order history -->
+            <a href="#" class="bg-gray-600 text-white py-2 px-4 rounded-xl font-semibold shadow-md hover:bg-gray-700 transition duration-300">
+                History
+            </a>
+        </nav>
+        
+        <!-- Hidden input to get the CSRF token from Spring Security -->
+        <input type="hidden" id="csrfToken" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+    </header>
+
+    <!-- Message display area -->
+    <div id="message-box" class="fixed top-5 right-5 p-4 rounded-xl shadow-lg transition-transform transform duration-300 translate-x-full z-50"></div>
+
+    <!-- Main Content for displaying foods -->
+    <div id="foods-container" class="container mx-auto px-4 py-8 mt-4">
+        <h2 class="text-4xl font-extrabold text-center mb-10 text-gray-900">Available Foods</h2>
+
+        <!-- Check if the foods list is not empty -->
+        <div th:if="${not #lists.isEmpty(foods)}" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+
+            <!-- Loop through each Food object in the 'foods' list -->
+            <div th:each="food : ${foods}" th:data-food-id="${food.id}" class="bg-white p-6 rounded-2xl shadow-xl flex flex-col items-center text-center transition-transform transform hover:scale-105">
+                
+                <!-- Display the food name -->
+                <h3 th:text="${food.name}" class="text-2xl font-bold mt-4 mb-2 text-gray-900">Food Name</h3>
+                
+                <!-- Display the food cost with currency formatting -->
+                <p class="text-lg text-gray-600 font-semibold mb-2">
+                    <span th:text="${#numbers.formatDecimal(food.cost, 0, 'COMMA', 2, 'POINT')}"></span>
+                    <span class="ml-1">$</span>
+                </p>
+
+                <!-- Display whether the food is currently served or not -->
+                <p th:if="${food.served}" class="text-sm text-green-600 font-medium">Currently Served</p>
+                <p th:if="${not food.served}" class="text-sm text-red-500 font-medium">Not Available</p>
+                
+                <!-- Add a 'Buy' button -->
+                <button class="add-to-cart-btn mt-4 bg-lime-500 text-white py-2 px-6 rounded-xl font-bold shadow-md hover:bg-lime-600 transition duration-300">
+                    Add to Cart
+                </button>
+
+                <!-- The 'id' property is deliberately not displayed here to keep it hidden from the client. -->
+            </div>
+        </div>
+
+        <!-- Display a message if no foods are available -->
+        <div th:if="${#lists.isEmpty(foods)}" class="text-center text-gray-600 font-medium">
+            <p>No food items are currently available.</p>
+        </div>
+    </div>
+
+    <!-- Hidden Cart Display Section -->
+    <div id="cart-container" class="container mx-auto px-4 py-8 mt-4 hidden">
+        <div class="flex items-center mb-6">
+            <button id="back-to-menu-btn" class="text-gray-600 hover:text-gray-900 mr-4 font-bold transition duration-300">
+                ← Back to Menu
+            </button>
+            <h2 class="text-4xl font-extrabold text-gray-900">Your Cart</h2>
+        </div>
+        
+        <!-- Loading spinner for cart content -->
+        <div id="cart-loading" class="flex justify-center items-center py-10">
+            <div class="loading-spinner"></div>
+        </div>
+
+        <!-- Cart items will be dynamically added here by JavaScript -->
+        <div id="cart-items" class="space-y-4">
+        </div>
+
+        <form id="pay-form" th:action="@{/paying}" method="post">
+            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+            <div id="cart-actions" class="flex justify-between items-center p-4 rounded-xl shadow-lg mt-8 bg-white">
+                <button id="pay-button" type="submit" class="bg-green-600 text-white py-3 px-8 rounded-xl font-bold shadow-md hover:bg-green-700 transition duration-300">
+                    Pay
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Full-page loading overlay to be shown on payment submission -->
+    <div id="loading-overlay" class="fixed inset-0 bg-gray-900 bg-opacity-75 flex flex-col items-center justify-center text-white hidden">
+        <div class="loading-spinner w-16 h-16 mb-4"></div>
+        <h2 class="text-2xl font-bold">Processing your payment...</h2>
+        <p class="text-sm text-gray-300 mt-2">Please do not close this window.</p>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const addToCartButtons = document.querySelectorAll('.add-to-cart-btn');
+            const cartButton = document.getElementById('cart-button');
+            const backToMenuButton = document.getElementById('back-to-menu-btn');
+            const foodsContainer = document.getElementById('foods-container');
+            const cartContainer = document.getElementById('cart-container');
+            const cartLoadingSpinner = document.getElementById('cart-loading');
+            const cartItemsContainer = document.getElementById('cart-items');
+            const messageBox = document.getElementById('message-box');
+            const cartItemCount = document.getElementById('cart-item-count');
+            const csrfToken = document.getElementById('csrfToken').value;
+            const payForm = document.getElementById('pay-form');
+            const loadingOverlay = document.getElementById('loading-overlay');
+
+            function showMessage(message, type) {
+                messageBox.textContent = message;
+                messageBox.classList.remove('bg-green-500', 'bg-red-500', 'translate-x-full');
+                if (type === 'success') {
+                    messageBox.classList.add('bg-green-500');
+                } else if (type === 'error') {
+                    messageBox.classList.add('bg-red-500');
+                }
+                
+                // Show the message box
+                setTimeout(() => {
+                    messageBox.classList.remove('translate-x-full');
+                }, 100);
+
+                // Hide the message box after 3 seconds
+                setTimeout(() => {
+                    messageBox.classList.add('translate-x-full');
+                }, 3000); 
+            }
+
+            // Function to fetch and display cart items
+            async function fetchCartItems() {
+                // Show loading spinner and clear previous items
+                cartLoadingSpinner.classList.remove('hidden');
+                cartItemsContainer.innerHTML = ''; 
+
+                try {
+                    const response = await fetch('/cartInfo', {
+                        method: 'GET',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-CSRF-TOKEN': csrfToken
+                        }
+                    });
+
+                    if (response.ok) {
+                        const cartData = await response.json();
+                        let totalCost = 0;
+                        cartData.forEach(item => {
+                            totalCost += item.quantity * item.cost;
+
+                            const cartItem = document.createElement('div');
+                            cartItem.className = 'bg-white p-4 rounded-xl shadow-md flex justify-between items-center';
+                            cartItem.innerHTML = `
+                                <div class="flex-1">
+                                    <h3 class="font-bold text-lg">${item.foodName}</h3>
+                                    <p class="text-gray-600">Cost: $${item.cost.toFixed(2)}</p>
+                                </div>
+                                <div class="flex items-center space-x-2">
+                                    <button class="cart-decrement-btn text-white bg-red-500 w-8 h-8 rounded-full flex items-center justify-center font-bold" data-food-id="${item.foodId}">-</button>
+                                    <span class="text-xl font-semibold">${item.quantity}</span>
+                                    <button class="cart-increment-btn text-white bg-lime-500 w-8 h-8 rounded-full flex items-center justify-center font-bold" data-food-id="${item.foodId}">+</button>
+                                </div>
+                                <button class="cart-remove-btn bg-red-600 text-white py-2 px-4 rounded-md font-semibold hover:bg-red-700 transition duration-300 ml-4" data-food-id="${item.foodId}">
+                                    Remove
+                                </button>
+                            `;
+                            cartItemsContainer.appendChild(cartItem);
+                        });
+
+                        // Add a total cost display
+                        if (cartData.length > 0) {
+                            const totalDisplay = document.createElement('div');
+                            totalDisplay.className = 'bg-white p-4 rounded-xl shadow-lg mt-8 text-right font-bold text-2xl';
+                            totalDisplay.textContent = `Total: $${totalCost.toFixed(2)}`;
+                            cartItemsContainer.appendChild(totalDisplay);
+                        }
+                        
+                        // Re-attach event listeners to the dynamically created buttons
+                        attachCartItemListeners();
+
+                    } else {
+                        showMessage('Failed to load cart. Please try again.', 'error');
+                    }
+                } catch (error) {
+                    console.error('Error fetching cart items:', error);
+                    showMessage('Network error. Failed to load cart.', 'error');
+                } finally {
+                    cartLoadingSpinner.classList.add('hidden');
+                }
+            }
+
+            function attachCartItemListeners() {
+                // Add event listeners for the dynamically created buttons
+                document.querySelectorAll('.cart-increment-btn').forEach(button => {
+                    button.addEventListener('click', async (event) => {
+                        const foodId = event.target.dataset.foodId;
+                        const requestBody = {
+                            foodId: foodId,
+                            count: 1
+                        };
+                        try {
+                            const response = await fetch(`/addToCart`, {
+                                method: 'POST',
+                                headers: {
+                                    'Content-Type': 'application/json',
+                                    'X-CSRF-TOKEN': csrfToken
+                                },
+                                body: JSON.stringify(requestBody)
+                            })
+                            if (response.ok) {
+                                showMessage('Item quantity increased!', 'success');
+                                // Refresh cart display to reflect changes
+                                fetchCartItems();
+                                let currentCount = parseInt(cartItemCount.textContent, 10);
+                                cartItemCount.textContent = currentCount +1;
+                            } else {
+                                showMessage('Failed to update cart.', 'error');
+                            }
+                        } catch (error) {
+                            showMessage('Network error. Try again.', 'error');
+                        }
+                    });
+                });
+
+                document.querySelectorAll('.cart-decrement-btn').forEach(button => {
+                    button.addEventListener('click', async (event) => {
+                        const foodId = event.target.dataset.foodId;
+                        const requestBody = {
+                            foodId: foodId,
+                            count: 1
+                        };
+                        try {
+                            const response = await fetch(`/decrementFromCart`, {
+                                method: 'POST',
+                                headers: {
+                                    'Content-Type': 'application/json',
+                                    'X-CSRF-TOKEN': csrfToken
+                                },
+                                body: JSON.stringify(requestBody)
+                            })
+                            if (response.ok) {
+                                showMessage('Item quantity decreased.', 'success');
+                                fetchCartItems();
+                                let currentCount = parseInt(cartItemCount.textContent, 10);
+                                cartItemCount.textContent = currentCount - 1;
+                            } else {
+                                showMessage('Failed to update cart.', 'error');
+                            }
+                        } catch (error) {
+                            showMessage('Network error. Try again.', 'error');
+                        }
+                    });
+                });
+
+                document.querySelectorAll('.cart-remove-btn').forEach(button => {
+                    button.addEventListener('click', async (event) => {
+                        const foodId = event.target.dataset.foodId;
+                        const controlsContainer = event.target.closest('.flex.items-center.space-x-2');
+    
+                        // Find the span element inside that container
+                        const quantitySpan = controlsContainer.querySelector('span.text-xl');
+
+                        // Get the quantity as a number
+                        let foodCount = parseInt(quantitySpan.textContent, 10);
+                        
+                        const requestBody = {
+                            foodId: foodId,
+                            count: 1
+                        };
+                        try {
+                            const response = await fetch(`/deleteFromCart`, {
+                                method: 'POST',
+                                headers: { 
+                                'Content-Type': 'application/json',
+                                'X-CSRF-TOKEN': csrfToken },
+                                body:JSON.stringify(requestBody)
+                            });
+                            if (response.ok) {
+                                showMessage('Item removed from cart!', 'success');
+                                fetchCartItems();
+                                let currentCount = parseInt(cartItemCount.textContent, 10);
+                                cartItemCount.textContent = currentCount - foodCount;
+                            } else {
+                                showMessage('Failed to remove item.', 'error');
+                            }
+                        } catch (error) {
+                            showMessage('Network error. Try again.', 'error');
+                        }
+                    });
+                });
+            }
+
+            // Event listener for the "Add to Cart" button
+            addToCartButtons.forEach(button => {
+                button.addEventListener('click', async (event) => {
+                    const foodCard = event.target.closest('div[data-food-id]');
+                    if (!foodCard) {
+                        showMessage('Could not find food item details.', 'error');
+                        return;
+                    }
+
+                    const foodId = foodCard.dataset.foodId;
+                    const requestBody = {
+                        foodId: foodId,
+                        count: 1
+                    };
+
+                    try {
+                        const response = await fetch('/addToCart', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'X-CSRF-TOKEN': csrfToken
+                            },
+                            body: JSON.stringify(requestBody)
+                        });
+
+                        const result = await response.json();
+
+                        if (response.ok) {
+                            showMessage(result.message, 'success');
+                            let currentCount = parseInt(cartItemCount.textContent, 10);
+                            cartItemCount.textContent = currentCount + 1;
+                        } else {
+                            showMessage(result.message, 'error');
+                        }
+                    } catch (error) {
+                        console.error('Network or parsing error:', error);
+                        showMessage('An error occurred. Please try again.', 'error');
+                    }
+                });
+            });
+
+            // Event listener for the main "Cart" button
+            cartButton.addEventListener('click', () => {
+                foodsContainer.classList.add('hidden');
+                cartContainer.classList.remove('hidden');
+                fetchCartItems();
+            });
+
+            // Event listener for the "Back to Menu" button
+            backToMenuButton.addEventListener('click', () => {
+                cartContainer.classList.add('hidden');
+                foodsContainer.classList.remove('hidden');
+            });
+            
+            // Event listener for the Pay button form submission
+            payForm.addEventListener('submit', (event) => {
+                // Prevent the form from submitting immediately
+                event.preventDefault();
+
+                // Hide the main content
+                foodsContainer.classList.add('hidden');
+                cartContainer.classList.add('hidden');
+
+                // Show the loading overlay
+                loadingOverlay.classList.remove('hidden');
+
+                // Now, submit the form programmatically after the visual feedback is shown
+                payForm.submit();
+            });
+        });
+    </script>
+</body>
+</html>

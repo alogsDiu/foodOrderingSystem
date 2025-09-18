@@ -1,0 +1,129 @@
+/*
+ * This file contains the styles for the login, signup, and about pages.
+ * It uses Tailwind CSS directives and custom CSS for a clean, modern look.
+ * All colors are defined as CSS custom properties to make them easy to change.
+ */
+
+/* ================== */
+/* Tailwind Directives */
+/* ================== */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ================== */
+/* CSS Custom Properties */
+/* ================== */
+:root {
+    /* Primary color for backgrounds */
+    --color-primary: #1F2937; /* A dark gray/blue */
+    /* Secondary color for accents and buttons */
+    --color-secondary: #3B82F6; /* A vibrant blue */
+    /* Light color for text */
+    --color-text-primary: #F3F4F6; /* A light gray */
+    /* Dark color for text on light backgrounds */
+    --color-text-secondary: #111827; /* A very dark gray */
+    /* Color for borders and lines */
+    --color-border: #4B5563; /* A medium-dark gray */
+    /* Background for cards and containers */
+    --color-card-bg: #374151; /* A slightly lighter dark gray */
+    /* Color for hover effects */
+    --color-hover: #60A5FA; /* A lighter blue */
+}
+
+/* ================== */
+/* General Styles */
+/* ================== */
+body {
+    font-family: 'Inter', sans-serif;
+    color: var(--color-text-primary);
+    background-color: var(--color-primary);
+}
+
+/* ================== */
+/* Card Component */
+/* ================== */
+.card {
+    background-color: var(--color-card-bg);
+    padding: 2.5rem; /* Equivalent to p-10 */
+    border-radius: 1.5rem; /* Equivalent to rounded-3xl */
+    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05); /* Custom shadow */
+    border: 1px solid var(--color-border);
+}
+
+.card-heading {
+    font-size: 2.25rem; /* Equivalent to text-4xl */
+    font-weight: 700; /* Equivalent to font-bold */
+    margin-bottom: 0.75rem; /* Equivalent to mb-3 */
+    text-align: center;
+}
+
+.card-text {
+    font-size: 1rem; /* Equivalent to text-base */
+    line-height: 1.5rem; /* Equivalent to leading-relaxed */
+    color: #D1D5DB; /* A lighter gray */
+    margin-bottom: 1.5rem; /* Equivalent to mb-6 */
+    text-align: center;
+}
+
+/* ================== */
+/* Form Elements */
+/* ================== */
+.form-label {
+    display: block;
+    font-weight: 500; /* Equivalent to font-medium */
+    color: var(--color-text-primary);
+    margin-bottom: 0.5rem; /* Equivalent to mb-2 */
+}
+
+.form-input {
+    width: 100%;
+    padding: 0.75rem 1rem; /* Equivalent to py-3 px-4 */
+    background-color: #4B5563; /* A slightly lighter card background color */
+    color: var(--color-text-primary);
+    border: 1px solid var(--color-border);
+    border-radius: 0.5rem; /* Equivalent to rounded-xl */
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    outline: none;
+}
+
+.form-input:focus {
+    border-color: var(--color-secondary);
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.5); /* Custom focus ring */
+}
+
+/* ================== */
+/* Button Components */
+/* ================== */
+.button {
+    display: block;
+    width: 100%;
+    text-align: center;
+    padding: 0.75rem 1.5rem; /* Equivalent to py-3 px-6 */
+    font-weight: 600; /* Equivalent to font-semibold */
+    border-radius: 0.75rem; /* Equivalent to rounded-xl */
+    transition: background-color 0.2s ease, transform 0.2s ease;
+    cursor: pointer;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+}
+
+.button-primary {
+    background-color: var(--color-secondary);
+    color: var(--color-text-primary);
+}
+
+.button-primary:hover {
+    background-color: var(--color-hover);
+    transform: translateY(-2px);
+}
+
+.button-secondary {
+    background-color: var(--color-card-bg);
+    color: var(--color-text-primary);
+    border: 1px solid var(--color-border);
+}
+
+.button-secondary:hover {
+    background-color: #4B5563;
+    transform: translateY(-2px);
+}

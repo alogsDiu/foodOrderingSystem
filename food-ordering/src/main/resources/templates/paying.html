@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>Processing Payment</title>
+    <!-- Tailwind CSS CDN for styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Use Inter font family -->
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+            color: #1f2937;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+        .loading-spinner {
+            border: 4px solid rgba(0, 0, 0, 0.1);
+            border-left-color: #3b82f6;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+<body class="bg-gray-100 flex flex-col items-center justify-center p-6">
+    <div class="bg-white p-8 rounded-2xl shadow-xl max-w-lg w-full text-center">
+        <h1 class="text-3xl font-bold mb-4">Confirm Your Order</h1>
+        <p class="text-gray-600 mb-6">Your order summary is below. Click the button to continue to payment.</p>
+
+        <div class="loading-spinner mx-auto mb-6 hidden"></div>
+
+        <p class="text-xl font-semibold mb-2">Order Summary</p>
+        <div class="border-t border-gray-200 pt-4 mb-4">
+            <div th:each="item : ${cartItemsList}" class="flex justify-between items-center text-gray-700">
+                <span th:text="${item.foodName}" class="font-medium">Food Name</span>
+                <span th:text="${item.quantity} + ' x $' + ${#numbers.formatDecimal(item.cost, 0, 'COMMA', 2, 'POINT')}" class="text-sm text-gray-500"></span>
+            </div>
+            <div class="flex justify-between items-center text-gray-900 font-bold text-2xl mt-4">
+                <span>Total:</span>
+                <span th:text="'$' + ${#numbers.formatDecimal(totalCost, 0, 'COMMA', 2, 'POINT')}"></span>
+            </div>
+        </div>
+
+        <button id="continue-to-pay-btn" class="bg-green-600 text-white py-3 px-8 rounded-xl font-bold shadow-md hover:bg-green-700 transition duration-300 mt-6">
+            Continue to Payment
+        </button>
+    </div>
+
+    <!-- JavaScript for button click redirection -->
+    <script th:inline="javascript">
+        const transactionId = [[${transactionId}]];
+        const payButton = document.getElementById('continue-to-pay-btn');
+        const loadingSpinner = document.querySelector('.loading-spinner');
+        const orderSummary = document.querySelector('.order-summary');
+        const confirmMessage = document.querySelector('p');
+    
+        // Function to handle the polling logic
+        function startPaymentPolling() {
+            // Show loading spinner and hide the button
+            payButton.style.display = 'none';
+            loadingSpinner.style.display = 'block';
+            confirmMessage.textContent = 'Processing your payment... Please do not close this window.';
+    
+            // Set up the polling interval
+            const intervalId = setInterval(async () => {
+                try {
+                    // Adjust this URL to your actual payment status endpoint
+                    const statusCheckUrl = `/api/payment-status?transactionId=${transactionId}`;
+                    
+                    const response = await fetch(statusCheckUrl);
+                    const data = await response.json();
+    
+                    if (data.statusValue === 1) {
+                        // Payment successful, stop polling and redirect
+                        clearInterval(intervalId);
+                        window.location.href = data.redirectUrl;
+                    }else if (data.statusValue === 2){
+                        clearInterval(intervalId);
+                        loadingSpinner.style.display = 'none';
+                        payButton.style.display = 'block';
+                        payButton.textContent = 'Try Again';
+                        payButton.classList.remove('bg-green-600', 'hover:bg-green-700');
+                        payButton.classList.add('bg-red-600', 'hover:bg-red-700');
+                        // Provide a specific message for the user
+                        confirmMessage.textContent = "Payment was rejected. Please check your card details or try again.";
+                    }
+                } catch (error) {
+                    console.error("Error checking payment status:", error);
+                    // On error, stop polling and show an error message
+                    clearInterval(intervalId);
+                    loadingSpinner.style.display = 'none';
+                    payButton.style.display = 'block';
+                    payButton.textContent = 'Retry Payment';
+                    payButton.classList.remove('bg-green-600', 'hover:bg-green-700');
+                    payButton.classList.add('bg-red-600', 'hover:bg-red-700');
+                    confirmMessage.textContent = "An error occurred. Please try again.";
+                }
+            }, 5000); // Poll every 5 seconds
+        }
+    
+        // Event listener to start the polling on button click
+        if (payButton) {
+            payButton.addEventListener('click', startPaymentPolling);
+        }
+    </script>
+</body>
+</html>

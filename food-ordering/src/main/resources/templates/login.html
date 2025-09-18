@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<!-- Add the Thymeleaf namespace to the html tag -->
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta charset="UTF-8">
+    <title th:text="#{login.title}">Log In</title>
+    
+    <!-- Use th:href to link to the CSS file -->
+    <link rel="stylesheet" th:href="@{/styles.css}">
+</head>
+<body class="bg-primary text-text-primary flex flex-col justify-center items-center min-h-screen p-4">
+
+    <div class="card max-w-lg w-full">
+        <h1 class="card-heading text-3xl" th:text="#{login.heading}">Welcome Back!</h1>
+        <p class="card-text text-base" th:text="#{login.subtitle}">Please log in to continue.</p>
+
+        <!-- Use th:action to handle the form submission with a Spring controller -->
+        <form id="loginForm" class="space-y-6" method="post" th:action="@{/login}">
+            <div>
+                <label for="username" class="form-label" th:text="#{form.username}">Username</label>
+                <input type="text" id="username" name="username" th:placeholder="#{form.username.placeholder}" required class="form-input">
+            </div>
+            <div>
+                <label for="password" class="form-label" th:text="#{form.password}">Password</label>
+                <input type="password" id="password" name="password" th:placeholder="#{form.password.placeholder}" required class="form-input">
+            </div>
+            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+            <div>
+                <button type="submit" class="button button-primary" th:text="#{form.login_button}">Log In</button>
+            </div>
+        </form>
+
+        <div class="mt-6 text-center text-sm">
+            <a th:href="@{/about}" class="text-blue-400 hover:text-blue-300 transition-colors" th:text="#{link.back_to_about}">← Back to About Page</a>
+        </div>
+    </div>
+
+    <!-- Language Switcher Section -->
+    <div class="fixed bottom-4 right-4 p-4 rounded-full bg-gray-800 shadow-lg flex gap-2">
+        <a th:href="@{/login(lang=en)}" class="px-3 py-1 text-sm font-medium rounded-full transition-colors"
+           th:classappend="${#locale.language == 'en'} ? 'bg-blue-600 text-white' : 'bg-gray-700 text-gray-400 hover:bg-gray-600'">EN</a>
+        <a th:href="@{/login(lang=ru)}" class="px-3 py-1 text-sm font-medium rounded-full transition-colors"
+           th:classappend="${#locale.language == 'ru'} ? 'bg-blue-600 text-white' : 'bg-gray-700 text-gray-400 hover:bg-gray-600'">RU</a>
+    </div>
+
+</body>
+</html>

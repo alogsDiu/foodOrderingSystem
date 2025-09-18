@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<!-- Add the Thymeleaf namespace to the html tag -->
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta charset="UTF-8">
+    <title th:text="#{about.title}">About Our Food Service</title>
+    
+    <!-- Use th:href to link to the CSS file. The @{} syntax will be processed by Thymeleaf
+         to correctly point to the file in the static directory. -->
+    <link rel="stylesheet" th:href="@{/styles.css}">
+</head>
+<body class="bg-primary text-text-primary flex flex-col justify-center items-center min-h-screen p-4">
+
+    <div class="card max-w-2xl w-full">
+        <h1 class="card-heading" th:text="#{about.heading}">Delicious Food, Delivered Fast.</h1>
+        <p class="card-text" th:text="#{about.paragraph1}">
+            Welcome to our food ordering service! We are dedicated to bringing you a world of flavors right to your doorstep. From local favorites to international cuisines, our platform connects you with the best restaurants in your city. Our mission is to make ordering food simple, fast, and enjoyable.
+        </p>
+        <p class="card-text" th:text="#{about.paragraph2}">
+            Join our community of food lovers and start exploring! Whether you're craving a quick bite or a gourmet meal, we have you covered.
+        </p>
+
+        <div class="flex flex-col sm:flex-row gap-4 mt-8">
+            <!-- Use th:href to link to the login page, processed by Thymeleaf -->
+            <a th:href="@{/login}" class="button button-primary" th:text="#{link.log_in}">Log In</a>
+            <!-- Use th:href to link to the sign-up page, processed by Thymeleaf -->
+            <a th:href="@{/signup}" class="button button-secondary" th:text="#{link.sign_up}">Sign Up</a>
+        </div>
+    </div>
+
+    <!-- Language Switcher Section -->
+    <div class="fixed bottom-4 right-4 p-4 rounded-full bg-gray-800 shadow-lg flex gap-2">
+        <a th:href="@{/about(lang=en)}" class="px-3 py-1 text-sm font-medium rounded-full transition-colors"
+           th:classappend="${#locale.language == 'en'} ? 'bg-blue-600 text-white' : 'bg-gray-700 text-gray-400 hover:bg-gray-600'">EN</a>
+        <a th:href="@{/about(lang=ru)}" class="px-3 py-1 text-sm font-medium rounded-full transition-colors"
+           th:classappend="${#locale.language == 'ru'} ? 'bg-blue-600 text-white' : 'bg-gray-700 text-gray-400 hover:bg-gray-600'">RU</a>
+    </div>
+</body>
+</html>
